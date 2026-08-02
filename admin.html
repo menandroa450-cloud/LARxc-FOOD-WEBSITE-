@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Larcx AMS — Admin</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="light">
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo logo-badge"><img src="assets/logo-mark.png" alt="Larcx Ams logo"><span>LArxsc <b style="color:var(--accent)">kAI</b></span></div>
+    <div class="topbar-right">
+      <span class="badge-role">Admin</span>
+      <span id="userName" style="font-size:13.5px; color:var(--text-muted);"></span>
+      <button class="theme-toggle" id="themeToggle"><span class="knob" id="themeKnob">☀️</span></button>
+      <button class="btn danger" id="logoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <div class="dash-header">
+    <h1>Store Control Panel</h1>
+    <p>Manage inventory and track every order coming in.</p>
+  </div>
+
+  <div class="section-title"><h2>Add a Menu Item</h2></div>
+  <form class="mini-form" id="addItemForm">
+    <div class="field"><label>Name</label><input type="text" id="newName" required placeholder="e.g. Lumpia"></div>
+    <div class="field"><label>Price ($)</label><input type="number" id="newPrice" step="0.01" min="0" required placeholder="4.50"></div>
+    <div class="field"><label>Stock</label><input type="number" id="newStock" min="0" required placeholder="10"></div>
+    <div class="field"><label>Emoji</label><input type="text" id="newEmoji" placeholder="🥟" maxlength="4"></div>
+    <div class="field">
+      <label>Category</label>
+      <select id="newCategory">
+        <option value="ulam">Ulam</option>
+        <option value="meryenda">Meryenda</option>
+        <option value="inumin">Inumin</option>
+        <option value="dessert">Dessert</option>
+        <option value="grocery">Grocery</option>
+      </select>
+    </div>
+    <button class="btn accent" type="submit">Add Item</button>
+  </form>
+  <div class="form-msg" id="addItemMsg"></div>
+
+  <div class="section-title"><h2>Menu Inventory</h2></div>
+  <table id="menuTable">
+    <thead>
+      <tr><th>Item</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="menuBody"></tbody>
+  </table>
+
+  <div class="section-title"><h2>All Orders</h2></div>
+  <table id="ordersTable">
+    <thead>
+      <tr><th>Order #</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Placed</th></tr>
+    </thead>
+    <tbody id="ordersBody"></tbody>
+  </table>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+applyStoredTheme();
+const user = Auth.requireRole('admin');
+document.getElementById('userName').textContent = user ? user.name : '';
+wireThemeToggle();
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  Auth.clearSession();
+  window.location.href = 'login.html';
+});
+
+const STATUS_OPTIONS = ['pending', 'preparing', 'out-for-delivery', 'completed', 'cancelled'];
+
+async function loadMenu(){
+  const tbody = document.getElementById('menuBody');
+  try{
+    const data = await apiRequest('/menu');
+    if(!data.menu.length){
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No items yet — add one above.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.menu.map(item => `
+      <tr>
+        <td>${item.emoji} ${item.name}</td>
+        <td>${item.category}</td>
+        <td class="price">$${item.price.toFixed(2)}</td>
+        <td>
+          <input type="number" min="0" value="${item.stock}" data-id="${item.id}" class="stock-input"
+            style="width:70px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg-outer); color:var(--text-main);">
+        </td>
+        <td>
+          <button class="btn" data-save="${item.id}">Save</button>
+          <button class="btn danger" data-delete="${item.id}">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-save]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.save);
+        const input = tbody.querySelector(`.stock-input[data-id="${id}"]`);
+        try{
+          await apiRequest(`/menu/${id}`, { method:'PUT', auth:true, body:{ stock:Number(input.value) } });
+          loadMenu();
+        } catch(err){ alert(err.message); }
+      });
+    });
+    tbody.querySelectorAll('[data-delete]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.delete);
+        if(!confirm('Remove this item from the menu?')) return;
+        try{
+          await apiRequest(`/menu/${id}`, { method:'DELETE', auth:true });
+          loadMenu();
+        } catch(err){ alert(err.message); }
+      });
+    });
+  } catch(err){
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${err.message}</td></tr>`;
+  }
+}
+
+document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('addItemMsg');
+  msg.className = 'form-msg';
+  const body = {
+    name: document.getElementById('newName').value.trim(),
+    price: Number(document.getElementById('newPrice').value),
+    stock: Number(document.getElementById('newStock').value),
+    emoji: document.getElementById('newEmoji').value.trim() || '🍽️',
+    category: document.getElementById('newCategory').value
+  };
+  try{
+    await apiRequest('/menu', { method:'POST', auth:true, body });
+    e.target.reset();
+    msg.className = 'form-msg success';
+    msg.textContent = `${body.name} added to the menu.`;
+    loadMenu();
+  } catch(err){
+    msg.className = 'form-msg error';
+    msg.textContent = err.message;
+  }
+});
+
+async function loadOrders(){
+  const tbody = document.getElementById('ordersBody');
+  try{
+    const data = await apiRequest('/orders', { auth:true });
+    if(!data.orders.length){
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No orders yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.orders.slice().reverse().map(o => `
+      <tr>
+        <td>#${o.id}</td>
+        <td>${o.customerName}</td>
+        <td>${o.items.map(it => `${it.name} ×${it.qty}`).join(', ')}</td>
+        <td class="price">$${o.total.toFixed(2)}</td>
+        <td>
+          <select data-status="${o.id}" style="padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg-outer); color:var(--text-main);">
+            ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td>${new Date(o.createdAt).toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-status]').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        const id = Number(sel.dataset.status);
+        try{
+          await apiRequest(`/orders/${id}/status`, { method:'PATCH', auth:true, body:{ status: sel.value } });
+        } catch(err){ alert(err.message); loadOrders(); }
+      });
+    });
+  } catch(err){
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">${err.message}</td></tr>`;
+  }
+}
+
+loadMenu();
+loadOrders();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Larcx AMS — Sign In</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="light">
+
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="logo logo-badge" style="margin-bottom:4px;"><img src="assets/logo-mark.png" alt="Larcx Ams logo" style="height:52px; width:52px;"><span>LArxsc <b style="color:var(--accent)">kAI</b></span></div>
+    <p class="sub">Sign in to order, or manage the store as admin.</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabLogin">Login</button>
+      <button class="tab-btn" id="tabRegister">Register</button>
+    </div>
+
+    <div class="form-msg" id="formMsg"></div>
+
+    <!-- LOGIN FORM -->
+    <form id="loginForm">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" required placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" required placeholder="••••••••">
+      </div>
+      <button class="submit-btn" type="submit">Sign In</button>
+    </form>
+
+    <!-- REGISTER FORM -->
+    <form id="registerForm" style="display:none;">
+      <div class="field">
+        <label>Full name</label>
+        <input type="text" id="regName" required placeholder="Juan Dela Cruz">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="regEmail" required placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="regPassword" required minlength="6" placeholder="At least 6 characters">
+      </div>
+      <button class="submit-btn" type="submit">Create Customer Account</button>
+    </form>
+
+    <div class="demo-hint">
+      <b>Demo accounts</b><br>
+      Admin — admin@larxsckai.com / admin123<br>
+      Customer — juan@example.com / customer123<br><br>
+      New registrations are always created as <b>customer</b> accounts. Admin access is seeded on the backend for security.
+    </div>
+    <div style="text-align:center; margin-top:16px; font-size:12.5px;">
+      Are you an admin? <a href="admin-login.html" style="color:var(--accent); font-weight:600;">Go to Admin Login →</a>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+applyStoredTheme();
+
+const tabLogin = document.getElementById('tabLogin');
+const tabRegister = document.getElementById('tabRegister');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const formMsg = document.getElementById('formMsg');
+
+function showMsg(text, type){
+  formMsg.textContent = text;
+  formMsg.className = `form-msg ${type}`;
+}
+function clearMsg(){
+  formMsg.className = 'form-msg';
+  formMsg.textContent = '';
+}
+
+tabLogin.addEventListener('click', () => {
+  tabLogin.classList.add('active');
+  tabRegister.classList.remove('active');
+  loginForm.style.display = 'block';
+  registerForm.style.display = 'none';
+  clearMsg();
+});
+tabRegister.addEventListener('click', () => {
+  tabRegister.classList.add('active');
+  tabLogin.classList.remove('active');
+  registerForm.style.display = 'block';
+  loginForm.style.display = 'none';
+  clearMsg();
+});
+
+function redirectByRole(user){
+  window.location.href = user.role === 'admin' ? 'admin.html' : 'customer.html';
+}
+
+// Already logged in? Skip straight to dashboard.
+(function(){
+  const user = Auth.getUser();
+  if(user && Auth.getToken()) redirectByRole(user);
+})();
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearMsg();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  try{
+    const data = await apiRequest('/auth/login', { method:'POST', body:{ email, password } });
+    Auth.setSession(data.token, data.user);
+    showMsg(`Welcome back, ${data.user.name}!`, 'success');
+    setTimeout(() => redirectByRole(data.user), 500);
+  } catch(err){
+    showMsg(err.message, 'error');
+  }
+});
+
+registerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearMsg();
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+  try{
+    const data = await apiRequest('/auth/register', { method:'POST', body:{ name, email, password } });
+    Auth.setSession(data.token, data.user);
+    showMsg(`Account created! Redirecting…`, 'success');
+    setTimeout(() => redirectByRole(data.user), 500);
+  } catch(err){
+    showMsg(err.message, 'error');
+  }
+});
+</script>
+</body>
+</html>

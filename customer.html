@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Larcx AMS — Order Food</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@400;500;600;700;800;900&display=swap');
+
+  :root{
+    --orange:#F5891F;
+    --black:#0B0B0C;
+    --panel:#17171A;
+    --field:#1E1E22;
+    --text-dim:#9A9A9E;
+    --success:#2FBFAA;
+    --danger:#FF6B8B;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    background:var(--black);
+    color:#fff;
+    font-family:'Poppins', sans-serif;
+  }
+  a{ text-decoration:none; color:inherit; }
+  .wrap{ max-width:1280px; margin:0 auto; padding:0 32px; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:20px 0;
+    flex-wrap:wrap;
+    gap:16px;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    margin-bottom:28px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand .chef-icon{ font-size:24px; }
+  .brand-text .name{ font-family:'Pacifico', cursive; font-size:21px; }
+  .brand-text .name .ams{ font-family:'Poppins',sans-serif; font-weight:800; color:var(--orange); font-style:normal; }
+  .brand-text .tagline{ font-size:9px; letter-spacing:2px; color:var(--text-dim); text-transform:uppercase; }
+
+  .topbar-right{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .user-chip{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:999px;
+    padding:8px 14px;
+    font-size:13px;
+  }
+  .role-tag{
+    font-size:10px; font-weight:800; text-transform:uppercase;
+    background:var(--orange); color:#1a1200;
+    padding:3px 9px; border-radius:999px;
+  }
+  .icon-btn{
+    width:38px; height:38px; border-radius:50%;
+    border:1px solid rgba(255,255,255,0.1);
+    background:var(--panel);
+    color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .btn-outline-sm{
+    padding:9px 18px;
+    border-radius:999px;
+    border:1.5px solid rgba(255,255,255,0.2);
+    background:transparent;
+    color:#fff;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+  }
+
+  /* ---------- Search + filters ---------- */
+  .search-row{
+    display:flex;
+    gap:14px;
+    margin-bottom:24px;
+    flex-wrap:wrap;
+  }
+  .search-box{
+    flex:1;
+    min-width:240px;
+    position:relative;
+  }
+  .search-box .ic{
+    position:absolute; left:16px; top:50%; transform:translateY(-50%);
+    color:var(--text-dim); font-size:15px;
+  }
+  .search-box input{
+    width:100%;
+    padding:14px 16px 14px 44px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.1);
+    background:var(--panel);
+    color:#fff;
+    font-size:14px;
+    font-family:inherit;
+  }
+  .search-box input::placeholder{ color:var(--text-dim); }
+  .search-box input:focus{ outline:none; border-color:var(--orange); }
+
+  .cat-filters{
+    display:flex;
+    gap:10px;
+    overflow-x:auto;
+    padding-bottom:4px;
+  }
+  .cat-chip{
+    flex:0 0 auto;
+    padding:11px 18px;
+    border-radius:999px;
+    background:var(--panel);
+    border:1px solid rgba(255,255,255,0.08);
+    color:#e8e8e8;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .cat-chip.active{
+    background:var(--orange);
+    color:#1a1200;
+    border-color:transparent;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:26px;
+    align-items:start;
+    padding-bottom:60px;
+  }
+  @media (max-width:960px){ .layout{ grid-template-columns:1fr; } }
+
+  .result-count{
+    font-size:13px;
+    color:var(--text-dim);
+    margin-bottom:16px;
+  }
+
+  .dish-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:20px;
+  }
+  @media (max-width:960px){ .dish-grid{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:560px){ .dish-grid{ grid-template-columns:1fr; } }
+
+  .dish-card{
+    background:var(--panel);
+    border-radius:18px;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.05);
+  }
+  .dish-card.is-match{
+    border-color:var(--orange);
+    box-shadow:0 0 0 1px rgba(245,137,31,0.3);
+  }
+  .match-tag{
+    position:absolute; top:12px; left:12px;
+    font-size:9.5px; font-weight:800;
+    padding:5px 9px; border-radius:6px;
+    background:var(--orange); color:#1a1200;
+    letter-spacing:0.3px;
+  }
+  .dish-photo{ position:relative; aspect-ratio:1/0.8; }
+  .dish-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .stock-tag{
+    position:absolute; top:12px; right:12px;
+    font-size:10px; font-weight:800;
+    padding:5px 10px; border-radius:6px;
+    background:rgba(47,191,170,0.85);
+    color:#04231d;
+  }
+  .stock-tag.low{ background:rgba(255,107,139,0.9); color:#3a0512; }
+  .dish-info{ padding:16px; }
+  .dish-info h3{ font-size:15.5px; margin:0 0 4px; }
+  .dish-info .cat-lbl{ font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.3px; }
+  .dish-row{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
+  .dish-price{ font-weight:800; color:var(--orange); font-size:16px; }
+
+  .qty-stepper{
+    display:flex; align-items:center; gap:10px;
+    background:var(--field);
+    border-radius:999px;
+    padding:6px 12px;
+  }
+  .qty-stepper button{ background:none; border:none; color:var(--orange); font-weight:800; font-size:15px; cursor:pointer; }
+  .add-btn{
+    background:var(--orange);
+    color:#1a1200;
+    border:none;
+    font-weight:700;
+    font-size:12.5px;
+    padding:9px 16px;
+    border-radius:999px;
+    cursor:pointer;
+  }
+  .add-btn:disabled{ background:#3a3a3e; color:var(--text-dim); cursor:not-allowed; }
+
+  .empty-state{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--text-dim);
+    font-size:14px;
+  }
+  .empty-state .big{ font-size:38px; display:block; margin-bottom:10px; }
+
+  /* ---------- Cart / orders panel ---------- */
+  .panel{
+    background:var(--panel);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:20px;
+    padding:22px;
+    position:sticky;
+    top:20px;
+  }
+  .panel h2{ font-size:17px; margin:0 0 14px; }
+  .cart-line{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    font-size:13.5px;
+  }
+  .cart-total{
+    display:flex; justify-content:space-between;
+    font-size:16px; font-weight:800;
+    padding-top:14px;
+    color:var(--orange);
+  }
+  .submit-btn{
+    width:100%;
+    padding:14px;
+    border-radius:999px;
+    border:none;
+    background:var(--orange);
+    color:#1a1200;
+    font-weight:800;
+    font-size:14px;
+    cursor:pointer;
+    margin-top:16px;
+  }
+  .submit-btn:disabled{ background:#3a3a3e; color:var(--text-dim); cursor:not-allowed; }
+  .form-msg{ font-size:12.5px; margin-top:12px; padding:9px 12px; border-radius:10px; display:none; }
+  .form-msg.error{ display:block; background:rgba(255,107,139,0.15); color:var(--danger); }
+  .form-msg.success{ display:block; background:rgba(47,191,170,0.15); color:var(--success); }
+
+  /* ---------- Order history ---------- */
+  .section-title{ margin:40px 0 16px; }
+  .section-title h2{ font-size:20px; font-weight:800; }
+  table{ width:100%; border-collapse:collapse; background:var(--panel); border-radius:16px; overflow:hidden; }
+  th, td{ text-align:left; padding:13px 16px; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.06); }
+  th{ color:var(--text-dim); font-weight:700; text-transform:uppercase; font-size:10.5px; }
+  tr:last-child td{ border-bottom:none; }
+  .status-pill{ font-size:10.5px; font-weight:800; padding:5px 11px; border-radius:999px; text-transform:capitalize; }
+  .status-pending{ background:rgba(245,137,31,0.18); color:var(--orange); }
+  .status-preparing{ background:rgba(245,137,31,0.3); color:#ffb35c; }
+  .status-out-for-delivery{ background:rgba(47,191,170,0.18); color:var(--success); }
+  .status-completed{ background:rgba(47,191,170,0.3); color:var(--success); }
+  .status-cancelled{ background:rgba(255,107,139,0.18); color:var(--danger); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="chef-icon">👨‍🍳</span>
+      <div class="brand-text">
+        <div class="name">Larcx <span class="ams">AMS</span></div>
+        <div class="tagline">Good Food, Great Experience</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip"><span class="role-tag">Customer</span><span id="userName"></span></div>
+      <a href="index.html" class="btn-outline-sm">Home</a>
+      <button class="icon-btn" id="logoutBtn" title="Log out">⏻</button>
+    </div>
+  </div>
+
+  <div class="search-row">
+    <div class="search-box">
+      <span class="ic">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search for burgers, pizza, sushi...">
+    </div>
+  </div>
+  <div class="cat-filters" id="catFilters"></div>
+
+  <div class="layout">
+    <div>
+      <div class="result-count" id="resultCount"></div>
+      <div class="dish-grid" id="menuGrid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Your Cart</h2>
+      <div id="cartBody"><div class="empty-state"><span class="big">🧺</span>Cart is empty</div></div>
+      <div class="cart-total" id="cartTotal" style="display:none;"><span>Total</span><span id="cartTotalAmt">$0.00</span></div>
+      <button class="submit-btn" id="checkoutBtn" disabled>Place Order</button>
+      <div class="form-msg" id="checkoutMsg"></div>
+    </div>
+  </div>
+
+  <div class="section-title"><h2>Your Orders</h2></div>
+  <table id="ordersTable">
+    <thead><tr><th>Order #</th><th>Items</th><th>Total</th><th>Status</th><th>Placed</th></tr></thead>
+    <tbody id="ordersBody"></tbody>
+  </table>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+const user = Auth.requireRole('customer');
+document.getElementById('userName').textContent = user ? user.name : '';
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  Auth.clearSession();
+  window.location.href = 'login.html';
+});
+
+// Map backend menu item names to real food photos + emoji/category fallback
+const PHOTO_MAP = {
+  'Burger': 'https://images.unsplash.com/photo-1528669826296-dbd6f641707d?fm=jpg&q=70&w=600&auto=format&fit=crop',
+  'Cake': 'https://images.unsplash.com/photo-1516054575922-f0b8eeadec1a?fm=jpg&q=70&w=600&auto=format&fit=crop',
+  'Salad': 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?fm=jpg&q=70&w=600&auto=format&fit=crop',
+  'Pizza': 'https://images.unsplash.com/photo-1666304819875-bb1ef98391bb?fm=jpg&q=70&w=600&auto=format&fit=crop',
+  'Sushi': 'https://images.unsplash.com/photo-1562436260-126d541901e0?fm=jpg&q=70&w=600&auto=format&fit=crop',
+  'Noodles': 'https://images.unsplash.com/photo-1664337873053-840ea51d271d?fm=jpg&q=70&w=600&auto=format&fit=crop'
+};
+
+let menu = [];
+let cart = {};
+let searchTerm = '';
+let activeCat = 'all';
+
+async function loadMenu(){
+  try{
+    const data = await apiRequest('/menu');
+    menu = data.menu;
+    renderCatFilters();
+    renderMenu();
+  } catch(err){
+    document.getElementById('menuGrid').innerHTML = `<div class="empty-state">${err.message}</div>`;
+  }
+}
+
+function renderCatFilters(){
+  const cats = ['all', ...new Set(menu.map(i => i.category))];
+  const box = document.getElementById('catFilters');
+  box.innerHTML = cats.map(c => `
+    <button class="cat-chip ${c === activeCat ? 'active' : ''}" data-cat="${c}">
+      ${c === 'all' ? 'All' : c.charAt(0).toUpperCase() + c.slice(1)}
+    </button>
+  `).join('');
+  box.querySelectorAll('.cat-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat;
+      renderCatFilters();
+      renderMenu();
+    });
+  });
+}
+
+function getFiltered(){
+  let list = activeCat === 'all' ? menu.slice() : menu.filter(i => i.category === activeCat);
+
+  const term = searchTerm.trim().toLowerCase();
+  if(term){
+    // Never hide items — just bring the best matches to the top.
+    // A word-by-word match (e.g. "ham pizza" still matches "Pizza") scores higher than no match at all.
+    const words = term.split(/\s+/).filter(Boolean);
+    list.sort((a, b) => scoreMatch(b, words) - scoreMatch(a, words));
+  }
+  return list;
+}
+
+function scoreMatch(item, words){
+  const haystack = `${item.name} ${item.category}`.toLowerCase();
+  let score = 0;
+  words.forEach(w => {
+    if(haystack.includes(w)) score += 2;
+  });
+  return score;
+}
+
+function renderMenu(){
+  const filtered = getFiltered();
+  const term = searchTerm.trim();
+
+  if(term){
+    const words = term.toLowerCase().split(/\s+/).filter(Boolean);
+    const matchCount = filtered.filter(i => scoreMatch(i, words) > 0).length;
+    document.getElementById('resultCount').textContent = matchCount
+      ? `${matchCount} match${matchCount !== 1 ? 'es' : ''} for "${term}" — showing all ${filtered.length} dishes`
+      : `No exact match for "${term}" — here's our full menu instead`;
+  } else {
+    document.getElementById('resultCount').textContent = `${filtered.length} items available`;
+  }
+
+  const grid = document.getElementById('menuGrid');
+  if(!filtered.length){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><span class="big">🍽️</span>No dishes on the menu yet.</div>`;
+    return;
+  }
+
+  const words = term.toLowerCase().split(/\s+/).filter(Boolean);
+
+  grid.innerHTML = filtered.map(item => {
+    const out = item.stock === 0;
+    const low = item.stock > 0 && item.stock <= 3;
+    const tag = out ? `<span class="stock-tag low">Sold out</span>`
+      : low ? `<span class="stock-tag low">${item.stock} left</span>`
+      : `<span class="stock-tag">${item.stock} in stock</span>`;
+    const qty = cart[item.id] || 0;
+    const photo = PHOTO_MAP[item.name] || `https://images.unsplash.com/photo-1504674900247-0877df9cc836?fm=jpg&q=70&w=600&auto=format&fit=crop`;
+    const isMatch = term && scoreMatch(item, words) > 0;
+    return `
+      <div class="dish-card${isMatch ? ' is-match' : ''}">
+        <div class="dish-photo"><img src="${photo}" alt="${item.name}">${tag}${isMatch ? '<span class="match-tag">Best Match</span>' : ''}</div>
+        <div class="dish-info">
+          <h3>${item.name}</h3>
+          <span class="cat-lbl">${item.category}</span>
+          <div class="dish-row">
+            <span class="dish-price">$${item.price.toFixed(2)}</span>
+            ${out ? `<button class="add-btn" disabled>Sold out</button>` : `
+              <div class="qty-stepper">
+                <button data-id="${item.id}" data-d="-1">−</button>
+                <span>${qty}</span>
+                <button data-id="${item.id}" data-d="1">+</button>
+              </div>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.qty-stepper button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = Number(btn.dataset.id);
+      const d = Number(btn.dataset.d);
+      const item = menu.find(m => m.id === id);
+      const current = cart[id] || 0;
+      const next = Math.max(0, Math.min(item.stock, current + d));
+      if(next === 0) delete cart[id]; else cart[id] = next;
+      renderMenu();
+      renderCart();
+    });
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchTerm = e.target.value;
+  renderMenu();
+});
+
+function renderCart(){
+  const ids = Object.keys(cart);
+  const cartBody = document.getElementById('cartBody');
+  const cartTotal = document.getElementById('cartTotal');
+  const checkoutBtn = document.getElementById('checkoutBtn');
+
+  if(!ids.length){
+    cartBody.innerHTML = `<div class="empty-state"><span class="big">🧺</span>Cart is empty</div>`;
+    cartTotal.style.display = 'none';
+    checkoutBtn.disabled = true;
+    return;
+  }
+
+  let total = 0;
+  cartBody.innerHTML = ids.map(id => {
+    const item = menu.find(m => m.id === Number(id));
+    const qty = cart[id];
+    total += item.price * qty;
+    return `<div class="cart-line"><span>${item.name} × ${qty}</span><span>$${(item.price*qty).toFixed(2)}</span></div>`;
+  }).join('');
+
+  cartTotal.style.display = 'flex';
+  document.getElementById('cartTotalAmt').textContent = `$${total.toFixed(2)}`;
+  checkoutBtn.disabled = false;
+}
+
+document.getElementById('checkoutBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('checkoutMsg');
+  msg.className = 'form-msg';
+  const items = Object.entries(cart).map(([menuId, qty]) => ({ menuId: Number(menuId), qty }));
+  try{
+    await apiRequest('/orders', { method:'POST', auth:true, body:{ items } });
+    cart = {};
+    renderCart();
+    await loadMenu();
+    await loadOrders();
+    msg.className = 'form-msg success';
+    msg.textContent = 'Order placed! Track its status below.';
+  } catch(err){
+    msg.className = 'form-msg error';
+    msg.textContent = err.message;
+  }
+});
+
+async function loadOrders(){
+  const tbody = document.getElementById('ordersBody');
+  try{
+    const data = await apiRequest('/orders/mine', { auth:true });
+    if(!data.orders.length){
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No orders yet — place your first order above!</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.orders.slice().reverse().map(o => `
+      <tr>
+        <td>#${o.id}</td>
+        <td>${o.items.map(it => `${it.name} ×${it.qty}`).join(', ')}</td>
+        <td style="color:var(--orange); font-weight:700;">$${o.total.toFixed(2)}</td>
+        <td><span class="status-pill status-${o.status}">${o.status}</span></td>
+        <td>${new Date(o.createdAt).toLocaleString()}</td>
+      </tr>
+    `).join('');
+  } catch(err){
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${err.message}</td></tr>`;
+  }
+}
+
+loadMenu();
+loadOrders();
+</script>
+</body>
+</html>
